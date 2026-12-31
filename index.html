@@ -156,7 +156,7 @@ footer{text-align:center;padding:70px 20px 90px}footer h2{font-size:clamp(2.5rem
     <p class="intro">There's a little message waiting for you. Tap to open it.</p>
     <div class="gift">
       <div class="big">🎁</div><h3>For you, my love</h3>
-      <button class="btn" onclick="document.getElementById('secret').classList.toggle('show');this.textContent=this.textContent.includes('Open')?'Close your surprise':'Open your surprise'">Open your surprise</button>
+      <button class="btn" onclick="toggleSurprise(this)">Open your surprise</button>
       <p id="secret" class="hidden-message">My wish for 2027 is simple: fewer goodbyes, more hugs, more adventures, and a day when I don't have to say “I wish you were here” because you already are. Happy New Year, my love. Here's to us.</p>
     </div>
   </div>
@@ -168,6 +168,71 @@ footer{text-align:center;padding:70px 20px 90px}footer h2{font-size:clamp(2.5rem
   <p>Happy New Year 2027 · With all my love</p>
   <a class="btn" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">Read it again ↑</a>
 </footer>
+
+
+<style>
+#lantern-sky{position:fixed;inset:0;width:100%;height:100%;z-index:100000;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+#lantern-sky.active{opacity:1}
+#lantern-sky.fading{opacity:0}
+@media(prefers-reduced-motion:reduce){#lantern-sky{transition:none}}
+</style>
+<canvas id="lantern-sky" aria-hidden="true"></canvas>
+<script>
+function toggleSurprise(button){
+  const message=document.getElementById('secret');
+  const opening=!message.classList.contains('show');
+  message.classList.toggle('show',opening);
+  button.textContent=opening?'Close your surprise':'Open your surprise';
+  if(opening) launchLanterns();
+}
+function launchLanterns(){
+  const canvas=document.getElementById('lantern-sky');
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  let w=window.innerWidth,h=window.innerHeight;
+  canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+'px';canvas.style.height=h+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const count=reduced?8: thirtyTwo();
+  const lanterns=Array.from({length:count},(_,i)=>({
+    x:Math.random()*w,y:h+Math.random()*h*.55,
+    size:reduced?13:10+Math.random()*17,
+    speed:reduced?1.6:0.75+Math.random()*1.35,
+    drift:(Math.random()-.5)*.42,
+    delay:reduced?i*55:Math.random()*1900,
+    age:0,phase:Math.random()*Math.PI*2,done:false
+  }));
+  function thirtyTwo(){return 32;}
+  canvas.classList.remove('fading');canvas.classList.add('active');
+  const start=performance.now();
+  function frame(now){
+    const elapsed=now-start;
+    ctx.clearRect(0,0,w,h);
+    let alive=false;
+    lanterns.forEach(l=>{
+      const t=elapsed-l.delay;
+      if(t<0){alive=true;return;}
+      const y=l.y-(t/16)*l.speed;
+      if(y>-70){alive=true;}
+      const x=l.x+Math.sin(t/850+l.phase)*18+(t/16)*l.drift;
+      const alpha=Math.max(0,Math.min(1,(h+80-y)/100, (y+80)/100));
+      if(alpha<=0)return;
+      ctx.save();ctx.globalAlpha=alpha;
+      const glow=ctx.createRadialGradient(x,y,1,x,y,l.size*2.8);
+      glow.addColorStop(0,'rgba(255,211,145,.25)');glow.addColorStop(1,'rgba(255,180,100,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,l.size*2.8,0,Math.PI*2);ctx.fill();
+      ctx.shadowColor='rgba(255,184,104,.8)';ctx.shadowBlur=l.size*1.5;
+      ctx.fillStyle='#d98245';ctx.beginPath();ctx.moveTo(x-l.size*.52,y-l.size*.55);ctx.quadraticCurveTo(x,y-l.size*.85,x+l.size*.52,y-l.size*.55);ctx.lineTo(x+l.size*.42,y+l.size*.55);ctx.quadraticCurveTo(x,y+l.size*.8,x-l.size*.42,y+l.size*.55);ctx.closePath();ctx.fill();
+      ctx.shadowBlur=0;ctx.fillStyle='rgba(255,224,164,.8)';ctx.fillRect(x-l.size*.27,y-l.size*.42,l.size*.54,l.size*.82);
+      ctx.strokeStyle='rgba(255,232,190,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-l.size*.4,y-l.size*.58);ctx.lineTo(x-l.size*.3,y+l.size*.58);ctx.moveTo(x+l.size*.4,y-l.size*.58);ctx.lineTo(x+l.size*.3,y+l.size*.58);ctx.stroke();
+      ctx.restore();
+    });
+    if(elapsed<7600&&alive){requestAnimationFrame(frame);}else{canvas.classList.add('fading');setTimeout(()=>{canvas.classList.remove('active','fading');ctx.clearRect(0,0,w,h);},1300);}
+  }
+  requestAnimationFrame(frame);
+}
+</script>
 
 <script>
 (function () {
